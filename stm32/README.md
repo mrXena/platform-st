@@ -21,6 +21,43 @@ MAC
 | `MR_USE_DCACHE` / `MR_USE_ICACHE` | 启用数据/指令缓存端口                                                                                                       |
 | `MR_CFG_STM32_CLOCK_IRQ_PRIORITY` | SysTick 中断优先级，0 最高，默认 15（自动钳位到芯片 `__NVIC_PRIO_BITS` 支持的最大值）                                       |
 
+## 目录结构
+
+```text
+stm32/
+├── package.toml                    # 平台名 st,stm32 与复制规则
+├── include/platform/
+│   ├── Kconfig                     # 平台配置项
+│   ├── mr_platform.h               # mr_platform_init 与 ST 专属辅助接口
+│   └── mr_stm32_tim.h              # TMR 与 PWM 共用的定时器辅助内联接口
+└── platform/
+    ├── platform.c                  # mr_platform_init：初始化时钟端口
+    ├── port/                       # clock、irq、output、assert、cache、trace 端口实现
+    └── drivers/                    # 片上外设 backend
+```
+
+## HardTree 命名约定
+
+ST 适配的 `compatible` 统一为 `st,stm32-<外设>`，属性统一使用 `st,` 前缀（生成头文件时 `-` 自动映射为 `_`，如 `st,exti-mask` 对应 `st_exti_mask`）：
+
+| 属性形态                                        | 约定                                                                             |
+|-------------------------------------------------|----------------------------------------------------------------------------------|
+| `st,gpiox`、`st,uartx`、`st,timx` 等            | HAL 外设寄存器实例，直接填写芯片头文件中的实例符号                               |
+| `st,clken`                                      | 板级 `void function(void)` 回调，负责使能对应外设总线时钟（后端在配置前调用）    |
+| `st,irqn` / `st,irq-handler`                    | 中断号与处理函数名，必须成对提供且与启动文件向量表符号一致                       |
+| `st,irq-priority`                               | NVIC 抢占优先级，缺省为 `0`                                                      |
+| GPIO 引用 `<&gpio节点 pin>`                     | `[phandle, pin]` 元胞，`pin` 范围为 `0..15`                                      |
+| DMA 引用 `<&dma节点 channel>`                   | `[phandle, channel]` 元胞，`channel` 与 `st,requests` 数组下标对应               |
+| 数字掩码属性（`st,exti-mask`、`exist-mask` 等） | 以整数掩码书写，缺省值见下文各外设章节                                           |
+
+带复用引脚的外设（如 UART、PWM、ETH）通过 GPIO 后端的 `mr_stm32_gpio_pin_alternate()` / `mr_stm32_gpio_pin_release()` 接管和释放引脚，板级 HardTree 只提供引脚与 AF 编号。
+
+## 资源归属与 HAL 变体探测
+
+- **板级负责**：时钟树与 `SystemCoreClock` 维护、时钟使能回调、向量表、链接脚本与内存布局、外部 PHY 参考时钟等板级条件。
+- **平台后端负责**：外设寄存器配置、引脚复用接管、中断使能与事件分发、缓存维护。
+- **变体探测原则**：通用平台包不绑定具体 STM32 系列，外设差异（GPIO 布局、UART 数据寄存器、DMA 形态、EXTI 布局等）一律通过 `MR_CFG_STM32_HAL_HEADER` 引入的宏在编译期探测——探测到对应能力则按该分支编译，缺少必需能力时触发 `#error`，缺少可选能力时降级返回 `-MR_ENOSYS`。
+
 ## CI 编译检查
 
 PR 检查 STM32F407 和 STM32H563；推送到 `main`、`master` 或 `develop`、每日定时（
