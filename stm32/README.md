@@ -1,5 +1,9 @@
 # STM32 平台适配
 
+安装后可在 mrX 根目录下的 `platform/README.md` 离线查阅本包说明。
+示例跟随 `main` 分支；可复现构建请将 `main` 换成已验证的完整提交 ID。
+用 `python scripts package status st,stm32 --check` 检查安装文件。切换平台前先卸载当前平台包。
+
 一套通用 STM32 平台包覆盖各系列 Cortex-M STM32（HAL/Cube 工程）。
 `MR_CFG_STM32_HAL_HEADER`
 选择板级工程提供的 HAL 伞头文件，实际芯片型号、封装、启动文件、链接脚本和引脚由板级工程决定。各系列差异
@@ -69,7 +73,7 @@ PR 检查 STM32F407 和 STM32H563；推送到 `main` 或 `develop`、每日定�
 
 配置好 Arm GNU Toolchain 和 mrX 的 `scripts/requirements.txt` 后，在本仓库根目录运行
 `python ci/run.py --mrx ../mrX --job h563`（加 `--upstream-sdk` 可本地复现上游最新检查），
-详见 [CI 说明](../ci/README.md)。F103 配置覆盖 GPIO/EXTI、Channel DMA 和 IWDG。
+详见 [CI 说明](https://github.com/mrXena/platform-st/blob/main/ci/README.md)。F103 配置覆盖 GPIO/EXTI、Channel DMA 和 IWDG。
 
 ## 接入 Cube 工程
 
@@ -80,7 +84,7 @@ PR 检查 STM32F407 和 STM32H563；推送到 `main` 或 `develop`、每日定�
    节点并用 `htc -i` 生成 `mr_hardgen.h`。
 
    ```powershell
-   python scripts package install https://github.com/mrXena/platform-st.git --ref v1.0.0 --path stm32
+   python scripts package install https://github.com/mrXena/platform-st.git --ref main --path stm32
    python ./scripts kconfig
    ```
 
