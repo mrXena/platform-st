@@ -60,17 +60,16 @@ ST 适配的 `compatible` 统一为 `st,stm32-<外设>`，属性统一使用 `st
 
 ## CI 编译检查
 
-PR 检查 STM32F407 和 STM32H563；推送到 `main`、`master` 或 `develop`、每日定时（
+PR 检查 STM32F407 和 STM32H563；推送到 `main` 或 `develop`、每日定时（
 `schedule`）和手动运行还检查 STM32F103 和 STM32H743。各型号的 SDK 版本和 HardTree
-配置在 `ci/platforms/stm32/`。PR、push 与默认手动运行临时获取脚本中固定的 Cube
+配置在 `ci/stm32/`。PR、push 与默认手动运行临时获取脚本中固定的 Cube
 提交对应的 HAL/CMSIS 头文件，将选定的平台源码编译为目标文件；每日定时与手动勾选
 `upstream_sdk` 则拉取官方仓库默认分支最新 `HEAD`
 （对应子模块由该提交指定）检查上游兼容性。检查不链接固件，也不依赖开发板。
 
-配置好 Arm GNU Toolchain 和 `scripts/requirements.txt` 后，可在已安装 STM32
-平台的检出中运行 `python ci/platforms/stm32/compile.py h563`（加 `--upstream-sdk`
-可本地复现上游最新检查），更多说明见 [CI 说明](https://github.com/mrXena/mrX/blob/develop/ci/README.md#4-芯片平台编译检查)
-。F103 配置覆盖 GPIO/EXTI、Channel DMA 和 IWDG。
+配置好 Arm GNU Toolchain 和 mrX 的 `scripts/requirements.txt` 后，在本仓库根目录运行
+`python ci/run.py --mrx ../mrX --job h563`（加 `--upstream-sdk` 可本地复现上游最新检查），
+详见 [CI 说明](../ci/README.md)。F103 配置覆盖 GPIO/EXTI、Channel DMA 和 IWDG。
 
 ## 接入 Cube 工程
 
