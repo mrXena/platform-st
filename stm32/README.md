@@ -32,7 +32,7 @@ PR 检查 STM32F407 和 STM32H563；推送到 `main`、`master` 或 `develop`、
 
 配置好 Arm GNU Toolchain 和 `scripts/requirements.txt` 后，可在已安装 STM32
 平台的检出中运行 `python ci/platforms/stm32/compile.py h563`（加 `--upstream-sdk`
-可本地复现上游最新检查），更多说明见 [CI 说明](https://github.com/Mac-Rsh/mrX/blob/develop/ci/README.md#4-芯片平台编译检查)
+可本地复现上游最新检查），更多说明见 [CI 说明](https://github.com/mrXena/mrX/blob/develop/ci/README.md#4-芯片平台编译检查)
 。F103 配置覆盖 GPIO/EXTI、Channel DMA 和 IWDG。
 
 ## 接入 Cube 工程
@@ -44,13 +44,13 @@ PR 检查 STM32F407 和 STM32H563；推送到 `main`、`master` 或 `develop`、
    节点并用 `htc -i` 生成 `mr_hardgen.h`。
 
    ```powershell
-   python scripts package install https://github.com/Mac-Rsh/mrX-platform-st.git --ref v1.0.0 --path stm32
+   python scripts package install https://github.com/mrXena/platform-st.git --ref v1.0.0 --path stm32
    python ./scripts kconfig
    ```
 
 2. 在 STM32CubeMX 生成或自建的 Cortex-M 工程中，沿用 HAL、启动文件、
    `SystemClock_Config`
-   和型号宏。将 HAL 头文件目录与按 [mrX 接入指南](https://github.com/Mac-Rsh/mrX/blob/develop/document/usage.md)
+   和型号宏。将 HAL 头文件目录与按 [mrX 接入指南](https://github.com/mrXena/mrX/blob/develop/document/usage.md)
    安装的框架源码、`platform/` 副本一起纳入编译。使用芯片对应的 Cortex-M 内核（部分能力
    依赖 DWT 或缓存外设，见下文）。
 
