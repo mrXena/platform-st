@@ -1,52 +1,56 @@
 # STM32 平台适配
 
-面向 STM32 Cortex-M 工程的 [mrX](https://github.com/mrXena/mrX) 平台包。沿用 Cube 工程的启动文件、时钟树与 HAL，通过 HardTree 指定由 mrX 管理的外设。
-
-[支持范围](#支持范围) · [快速开始](#快速开始) · [外设指南](#外设指南) · [常见问题](#常见问题) · [本地验证与持续集成](#本地验证与持续集成)
+面向 STM32 Cortex-M 工程的 [mrX](https://github.com/mrXena/mrX) 平台包，沿用 STM32Cube 工程的启动文件、时钟树与 HAL，通过 HardTree 指定由 mrX 管理的外设。
 
 ## 支持范围
 
-| 模块       | STM32                                                                                  |
-|------------|----------------------------------------------------------------------------------------|
-| 时钟       | SysTick 推进系统节拍；支持 DWT 的内核可启用高分辨率计时                                |
-| 通信与引脚 | GPIO / EXTI、UART、I2C、SPI、Ethernet                                                  |
-| 采样与控制 | ADC、DAC、DMA、定时器、PWM、独立看门狗                                                 |
-| 型号限制   | Flash 后端要求 128 位 quadword 编程和扇区擦除；ETH 依赖带 `DMACSR` 的 MAC 和匹配的 HAL |
+| 模块 | STM32 |
+|:---|:---|
+| 时钟 | SysTick 推进系统节拍；支持 DWT 的内核可启用高分辨率计时 |
+| 通信与引脚 | GPIO / EXTI、UART、I2C、SPI、Ethernet |
+| 采样与控制 | ADC、DAC、DMA、定时器、PWM、独立看门狗 |
+| 型号限制 | Flash 后端要求 128 位 quadword 编程和扇区擦除；ETH 依赖带 `DMACSR` 的 MAC 和匹配的 HAL |
 
-具体可用资源由芯片型号、封装、SDK 和板级接线决定。可从这些编译样例开始：[f103](https://github.com/mrXena/platform-st/blob/main/ci/stm32/f103.hts) · [f407](https://github.com/mrXena/platform-st/blob/main/ci/stm32/f407.hts) · [h563](https://github.com/mrXena/platform-st/blob/main/ci/stm32/h563.hts) · [h743](https://github.com/mrXena/platform-st/blob/main/ci/stm32/h743.hts)
+具体可用资源由芯片型号、封装、SDK 和板级接线决定。编译样例：[f103](https://github.com/mrXena/platform-st/blob/main/ci/stm32/f103.hts) · [f407](https://github.com/mrXena/platform-st/blob/main/ci/stm32/f407.hts) · [h563](https://github.com/mrXena/platform-st/blob/main/ci/stm32/h563.hts) · [h743](https://github.com/mrXena/platform-st/blob/main/ci/stm32/h743.hts)
 
 ## 快速开始
 
-### 1. 安装平台包
+- **前置条件**：Python 3.11+、Git、已有 STM32Cube HAL 工程及 ARM GCC / Keil MDK 工具链。
+- **执行位置**：第 1～4 步在 **`mrX/` 根目录**执行；一个工程只能安装一个平台包，切换前先卸载原平台。
 
-准备 Python 3.11+、Git 和板级工程。在 mrX `develop` 根目录执行。一个工程只能安装一个平台，切换前先卸载原平台。
+### 1. 安装主机工具依赖
 
 ```bash
 python -m pip install -r scripts/requirements.txt
+```
+
+### 2. 安装 STM32 平台包
+
+```bash
 python scripts package install https://github.com/mrXena/platform-st.git --ref main --path stm32
-python scripts package status st,stm32 --check
+```
+
+> 团队工程可将依赖合并到 `packages.toml`（建议将 `main` 替换为已验证的提交 SHA），后续只需执行 `python scripts package sync`：
+>
+> ```toml
+> [packages]
+> "st,stm32" = { git = "https://github.com/mrXena/platform-st.git", path = "stm32", ref = "main" }
+> ```
+
+### 3. 配置 Kconfig 与工程资源归属
+
+```bash
 python scripts kconfig
 ```
 
-安装后可离线查阅 `platform/README.md`。团队工程可将以下依赖合并到 `packages.toml`，用已验证的提交 ID 替换 `main`，再执行 `python scripts package sync`。
+在 Kconfig 中将 `MR_CFG_STM32_HAL_HEADER` 设为工程实际使用的 HAL 头文件。平台根据该头文件中的宏识别 GPIO、UART 和 DMA 等外设的寄存器布局：
 
-```toml
-[packages]
-"st,stm32" = { git = "https://github.com/mrXena/platform-st.git", path = "stm32", ref = "main" }
-```
-
-### 2. 配置工程与资源归属
-
-在 Kconfig 中将 `MR_CFG_STM32_HAL_HEADER` 设为工程使用的 HAL 头文件。平台根据该头文件中的宏识别 GPIO、UART 和 DMA 等外设的寄存器布局。
-
-| Kconfig                           | 说明                                                                                                                        |
-|-----------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
-| `MR_USE_STM32`                    | 固定启用                                                                                                                    |
-| `MR_CFG_STM32_HAL_HEADER`         | HAL 伞头文件，如 `stm32f4xx_hal.h`、`stm32g4xx_hal.h` 或 `stm32h5xx_hal.h`；默认占位符 `stm32xxxx_hal.h` 必须由板级配置替换 |
-| `MR_USE_DCACHE` / `MR_USE_ICACHE` | 启用数据/指令缓存端口                                                                                                       |
-| `MR_CFG_STM32_CLOCK_IRQ_PRIORITY` | SysTick 中断优先级，0 最高，默认 15（自动钳位到芯片 `__NVIC_PRIO_BITS` 支持的最大值）                                       |
-
-按具体型号和 HAL 版本选择驱动。例如，STM32H5 的 Flash 需支持 128 位 quadword 编程和扇区擦除；STM32H563、STM32H743 的 Ethernet 需搭配描述符式 HAL。各外设的配置和限制见[外设指南](#外设指南)。
+| Kconfig | 说明 |
+|:---|:---|
+| `MR_USE_STM32` | 固定启用 |
+| `MR_CFG_STM32_HAL_HEADER` | HAL 伞头文件，如 `stm32f4xx_hal.h`、`stm32g4xx_hal.h` 或 `stm32h5xx_hal.h`；默认占位符 `stm32xxxx_hal.h` 必须替换 |
+| `MR_USE_DCACHE` / `MR_USE_ICACHE` | 启用数据/指令缓存端口 |
+| `MR_CFG_STM32_CLOCK_IRQ_PRIORITY` | SysTick 中断优先级，0 最高，默认 15（自动钳位到芯片 `__NVIC_PRIO_BITS` 最大值） |
 
 #### 资源归属与 HAL 变体探测
 
@@ -62,22 +66,23 @@ python scripts kconfig
 
 低分辨率时钟按 `MR_CFG_TICK_PER_SECOND` 分数累积换算，允许 HAL tick 频率与 mrX tick 频率不同。`uwTickFreq` 为 0 或 SysTick 未运行时，忙等接口直接返回。启用 `MR_USE_CLOCK_HIRES` 时使用 DWT `CYCCNT`；不支持 DWT 的内核（如 Cortex-M0/M0+）必须关闭该配置，否则编译报错。主频变更后应重新调用 `mr_stm32_platform_clock_init()`，使高分辨率时钟的周期折算与新主频一致（已初始化的高分辨率时钟会保持单调连续，不会归零）。
 
-诊断输出 `mr_port_output` 通过 ITM（SWO）发送；未定义 `ITM` 的芯片输出不可用并返回 -1。断言失败时输出文件、行号和表达式，随后关中断死循环，现场可用调试器读取。
+诊断输出 `mr_port_output` 通过 ITM（SWO）发送；未定义 `ITM` 的芯片输出不可用并返回 -1。断言失败时输出文件、行号和表达式，随后关中断死循环，现场可用调试器读取。启用 `MR_USE_TRACE` 时，默认 `mr_port_trace()` 丢弃收到的跟踪事件。
 
-启用 `MR_USE_TRACE` 时，默认 `mr_port_trace()` 丢弃收到的跟踪事件。
+启用缓存端口时，缓存变体从所选芯片的能力自动选择：存在 HAL DCACHE/ICACHE 外设时使用外设（HAL DCACHE 实例由缓存端口惰性初始化），否则使用 CMSIS SCB 核心缓存。板级不要用并行的 HAL 句柄管理同一个缓存。DMA 与 FLASH 后端在启用缓存端口时自动进行缓存维护。HAL ICACHE 外设没有按地址失效接口，任意非空区间的失效请求都会使整个 I-cache 失效。
 
-启用缓存端口时，缓存变体从所选芯片的能力自动选择：存在 HAL DCACHE/ICACHE 外设时使用外设 （HAL DCACHE 实例由缓存端口惰性初始化），否则使用 CMSIS SCB 核心缓存。板级不要用并行的 HAL 句柄管理同一个缓存。DMA 与 FLASH 后端在启用缓存端口时自动进行缓存维护。HAL ICACHE 外设没有按地址失效接口，任意非空区间的失效请求都会使整个 I-cache 失效。
+### 4. 描述外设并生成头文件
 
-### 3. 描述外设并构建
-
-下面是 [f407.hts](https://github.com/mrXena/platform-st/blob/main/ci/stm32/f407.hts) 中的 GPIO 节点。启用 `MR_USE_DRIVER_GPIO` 后，将节点加入 `board.hts` 的根节点内，按板级资源调整端口、掩码或回调。
+下面是 [f407.hts](https://github.com/mrXena/platform-st/blob/main/ci/stm32/f407.hts) 中的 GPIO 节点。启用 `MR_USE_DRIVER_GPIO` 后，将节点加入 `board.hts` 的根节点内并按板级资源调整：
 
 ```dts
 gpio_a: gpio-a {
+    /* 绑定 STM32 GPIO 驱动，并在早期阶段自动初始化 */
     compatible = "st,stm32-gpio";
     status = "early";
+    /* HAL 端口句柄与板级时钟使能函数 */
     st,gpiox = GPIOA;
     st,clken = board_gpioa_clock_enable;
+    /* EXTI0 中断入口 */
     st,irq-handler-0 = EXTI0_IRQHandler;
 };
 ```
@@ -86,7 +91,26 @@ gpio_a: gpio-a {
 python scripts htc -i board.hts --require-binding --strict-bindings
 ```
 
-把 `include/` 加入搜索路径，将框架和安装后 `platform/` 下的源码纳入同一工程。使用 GNU ld 时，对实际链接脚本执行 `python scripts sections -i <脚本路径>`，保留原有内存布局。
+### 5. 纳入构建并在 `main()` 启动
+
+将 `<mrX>/include` 加入搜索路径，把框架和安装后 `platform/` 下的 `.c` 源码纳入同一工程直接链接。使用 GNU ld 时执行 `python scripts sections -i <脚本路径>` 保留原有内存布局。随后在 `HAL_Init()` 与 `SystemClock_Config()` 之后调用一次 `mr_user_init()`：
+
+```c
+#include <mrX.h>
+
+int main(void) {
+    /* 1. 完成 Cube HAL 与板级时钟初始化 */
+    HAL_Init();
+    SystemClock_Config();
+
+    /* 2. 初始化 mrX 平台、内核服务与注册的 initcall */
+    mr_user_init();
+
+    /* 3. 进入应用主循环 */
+    while (1) {
+    }
+}
+```
 
 ## 外设指南
 
