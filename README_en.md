@@ -15,9 +15,9 @@ The [mrX](https://github.com/mrXena/mrX) port for STM32 Cortex-M projects uses
 the startup files, clock tree and HAL from your Cube project. HardTree selects
 the peripherals owned by mrX.
 
-[Capabilities](#capabilities) · [Quick start](#quick-start) · [Peripheral guide](#peripheral-guide) · [Troubleshooting](#troubleshooting) · [Local checks and CI](#local-checks-and-ci)
+[Quick Start](#quick-start) · [Documentation](documents/README.md) · [Local checks and CI](#local-checks-and-ci)
 
-## Architecture
+## Architecture Overview
 
 ```text
 Application -> mrX kernel / driver APIs
@@ -29,7 +29,19 @@ Application -> mrX kernel / driver APIs
              STM32Cube HAL + CMSIS
 ```
 
-## Repository layout
+## Key Features
+
+| Area          | STM32                                                                                                                   |
+|---------------|-------------------------------------------------------------------------------------------------------------------------|
+| Time          | SysTick for system ticks; optional high-resolution timing on cores with DWT                                             |
+| I/O           | GPIO / EXTI, UART, I2C, SPI and Ethernet                                                                                |
+| Control       | ADC, DAC, DMA, timers, PWM and independent watchdog                                                                     |
+| Device limits | Flash requires 128-bit quadword programming and sector erase. Ethernet requires a MAC with `DMACSR` and a matching HAL. |
+
+Availability depends on the device, package, SDK and wiring. Start with a build
+fixture: [f103](ci/stm32/f103.hts) · [f407](ci/stm32/f407.hts) · [h563](ci/stm32/h563.hts) · [h743](ci/stm32/h743.hts)
+
+## Directory Structure
 
 ```text
 platform-st/
@@ -43,19 +55,7 @@ platform-st/
 └── ci/run.py              # Local CI entry point
 ```
 
-## Capabilities
-
-| Area          | STM32                                                                                                                   |
-|---------------|-------------------------------------------------------------------------------------------------------------------------|
-| Time          | SysTick for system ticks; optional high-resolution timing on cores with DWT                                             |
-| I/O           | GPIO / EXTI, UART, I2C, SPI and Ethernet                                                                                |
-| Control       | ADC, DAC, DMA, timers, PWM and independent watchdog                                                                     |
-| Device limits | Flash requires 128-bit quadword programming and sector erase. Ethernet requires a MAC with `DMACSR` and a matching HAL. |
-
-Availability depends on the device, package, SDK and wiring. Start with a build
-fixture: [f103](ci/stm32/f103.hts) · [f407](ci/stm32/f407.hts) · [h563](ci/stm32/h563.hts) · [h743](ci/stm32/h743.hts)
-
-## Quick start
+## Quick Start
 
 ### 1. Install the port
 
@@ -144,7 +144,7 @@ python ci/run.py --list
 python ci/run.py --mrx ../mrX --job f407
 ```
 
-## Documentation
+## Documentation Navigation
 
 - [Package and documentation index](documents/README.md)
 - [STM32 · Port guide (Chinese)](stm32/README.md) · [Kconfig](stm32/include/platform/Kconfig) · [package.toml](stm32/package.toml)
